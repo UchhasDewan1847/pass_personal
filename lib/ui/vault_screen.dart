@@ -7,6 +7,7 @@ import '../core/model/vault_item.dart';
 import 'export_flow.dart';
 import 'item_detail_screen.dart';
 import 'item_edit_screen.dart';
+import 'settings_screen.dart';
 
 IconData categoryIcon(ItemCategory category) => switch (category) {
       ItemCategory.login => Icons.alternate_email,
@@ -39,6 +40,13 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
             tooltip: 'Export to PDF',
             icon: const Icon(Icons.ios_share),
             onPressed: () => runExportFlow(context, ref),
+          ),
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
           ),
           IconButton(
             tooltip: 'Lock vault',

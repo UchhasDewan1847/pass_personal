@@ -161,6 +161,25 @@ class AuthService {
     return false;
   }
 
+  /// Re-wraps the DEK under a new PIN. The DEK itself does not change, so
+  /// existing data and the biometric copy stay valid. Verifies the old PIN
+  /// first (subject to the usual lockout rules).
+  Future<PinUnlockResult> changePin({
+    required String oldPin,
+    required String newPin,
+  }) async {
+    final result = await unlockWithPin(oldPin);
+    if (result is! PinUnlocked) return result;
+    try {
+      final wrapped =
+          await crypto.wrapDekWithPin(dek: result.dek, pin: newPin);
+      await keyStore.savePinWrappedDek(wrapped);
+      return result;
+    } finally {
+      CryptoService.wipe(result.dek);
+    }
+  }
+
   /// Point of no return: destroys every wrapped key and the database file.
   /// After this, no PIN, fingerprint, or forensic tool recovers the vault.
   Future<void> wipeEverything() async {

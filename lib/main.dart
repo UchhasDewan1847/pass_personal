@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'app/auto_lock.dart';
 import 'app/session.dart';
 import 'ui/setup_screen.dart';
 import 'ui/unlock_screen.dart';
@@ -33,7 +34,7 @@ class PassPersonalApp extends ConsumerWidget {
           const Scaffold(body: Center(child: CircularProgressIndicator())),
         SessionNeedsSetup(:final afterWipe) => SetupScreen(afterWipe: afterWipe),
         SessionLocked() => const UnlockScreen(),
-        SessionUnlocked() => const VaultScreen(),
+        SessionUnlocked() => const AutoLock(child: VaultScreen()),
       },
     );
   }
