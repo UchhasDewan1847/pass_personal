@@ -52,6 +52,7 @@ dependencies:
   syncfusion_flutter_pdf: ^34.1.31
   share_plus: ^13.2.1
   file_picker: ^3.0.4
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:
