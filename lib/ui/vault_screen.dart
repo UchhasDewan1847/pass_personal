@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/providers.dart';
 import '../app/session.dart';
 import '../core/model/vault_item.dart';
+import 'export_flow.dart';
 import 'item_detail_screen.dart';
 import 'item_edit_screen.dart';
 
@@ -34,6 +35,11 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       appBar: AppBar(
         title: const Text('PassPersonal'),
         actions: [
+          IconButton(
+            tooltip: 'Export to PDF',
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => runExportFlow(context, ref),
+          ),
           IconButton(
             tooltip: 'Lock vault',
             icon: const Icon(Icons.lock_outline),
