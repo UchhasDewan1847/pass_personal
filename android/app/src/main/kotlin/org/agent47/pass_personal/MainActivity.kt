@@ -16,7 +16,11 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Blocks screenshots, screen recording, and the app-switcher preview.
+        // Secure by default before Dart has loaded settings — blocks
+        // screenshots, screen recording, and the app-switcher preview. If
+        // the user has disabled this, Dart clears it via the
+        // ".../security" channel shortly after startup (see
+        // configureFlutterEngine below).
         window.setFlags(
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE
@@ -46,6 +50,26 @@ class MainActivity : FlutterFragmentActivity() {
                         clipboard.clearPrimaryClip()
                     } else {
                         clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+                    }
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "org.agent47.pass_personal/security"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setScreenshotBlocking" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: true
+                    if (enabled) {
+                        window.setFlags(
+                            WindowManager.LayoutParams.FLAG_SECURE,
+                            WindowManager.LayoutParams.FLAG_SECURE
+                        )
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     }
                     result.success(true)
                 }

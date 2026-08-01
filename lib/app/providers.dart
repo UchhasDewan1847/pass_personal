@@ -5,6 +5,7 @@ import '../core/auth/biometric_auth.dart';
 import '../core/clipboard_service.dart';
 import '../core/crypto/crypto_service.dart';
 import '../core/model/vault_item.dart';
+import '../core/screenshot_guard.dart';
 import '../core/settings/app_settings.dart';
 import '../core/storage/install_guard.dart';
 import '../core/storage/key_store.dart';
@@ -25,6 +26,7 @@ final authServiceProvider = Provider(
 );
 
 final secureClipboardProvider = Provider((_) => SecureClipboard());
+final screenshotGuardProvider = Provider((_) => ScreenshotGuard());
 
 /// Live view of all vault items while unlocked; empty stream when locked.
 final vaultItemsProvider = StreamProvider<List<VaultItem>>((ref) {

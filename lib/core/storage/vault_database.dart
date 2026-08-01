@@ -18,6 +18,7 @@ class VaultItems extends Table {
   TextColumn get notes => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -34,7 +35,17 @@ class VaultDatabase extends _$VaultDatabase {
       VaultDatabase(_openEncrypted(dek));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(vaultItems, vaultItems.isFavorite);
+          }
+        },
+      );
 
   Stream<List<VaultItem>> watchAll() => (select(vaultItems)
         ..orderBy([(t) => OrderingTerm.asc(t.title)]))
@@ -43,6 +54,10 @@ class VaultDatabase extends _$VaultDatabase {
 
   Future<void> upsertItem(VaultItem item) =>
       into(vaultItems).insertOnConflictUpdate(_toRow(item));
+
+  Future<void> setFavorite(String id, bool isFavorite) =>
+      (update(vaultItems)..where((t) => t.id.equals(id)))
+          .write(VaultItemsCompanion(isFavorite: Value(isFavorite)));
 
   Future<void> deleteItem(String id) =>
       (delete(vaultItems)..where((t) => t.id.equals(id))).go();
@@ -59,6 +74,7 @@ class VaultDatabase extends _$VaultDatabase {
         notes: row.notes,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
+        isFavorite: row.isFavorite,
       );
 
   static VaultItemRow _toRow(VaultItem item) => VaultItemRow(
@@ -69,6 +85,7 @@ class VaultDatabase extends _$VaultDatabase {
         notes: item.notes,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
+        isFavorite: item.isFavorite,
       );
 }
 

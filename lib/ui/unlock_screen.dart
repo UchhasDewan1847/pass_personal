@@ -29,8 +29,6 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     ref.read(keyStoreProvider).biometricUnlockEnabled().then((enabled) {
       if (!mounted) return;
       setState(() => _biometricEnabled = enabled);
-      // Offer the fingerprint prompt right away — the common unlock path.
-      if (enabled) _unlockWithBiometric();
     });
   }
 
@@ -126,13 +124,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.lock, size: 56, color: theme.colorScheme.primary),
-                  const SizedBox(height: 12),
-                  Text(
-                    'PassPersonal',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall,
-                  ),
+                  Image.asset('assets/logo.png', height: 140),
                   const SizedBox(height: 24),
                   if (lockedOut)
                     Card(

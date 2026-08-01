@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
 import '../app/session.dart';
+import 'onboarding_screen.dart';
 
 /// First-run: choose a PIN/passphrase, optionally enable fingerprint, and
 /// acknowledge that a forgotten PIN means the vault is gone forever.
@@ -23,6 +26,15 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   bool _acknowledged = false;
   bool _busy = false;
   String? _error;
+
+  /// Once set, we show the onboarding explainer in place of the PIN form,
+  /// entirely within this widget's own build() — never via Navigator.push.
+  /// This screen is main.dart's `home:` for the whole SessionNeedsSetup
+  /// state; if we pushed a route on top of it instead, changing `home:`
+  /// later (once session.open() flips state to SessionUnlocked) would
+  /// silently update content underneath that pushed route without ever
+  /// showing it, leaving the app stuck on the pushed screen forever.
+  Uint8List? _pendingDek;
 
   @override
   void initState() {
@@ -64,11 +76,30 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         );
     _pinController.clear();
     _confirmController.clear();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _pendingDek = dek;
+    });
+  }
+
+  Future<void> _enterVault() async {
+    final dek = _pendingDek;
+    if (dek == null || _busy) return;
+    setState(() => _busy = true);
+    final auth = ref.read(authServiceProvider);
+    final settings = await auth.loadSettings();
+    await auth.saveSettings(settings.copyWith(onboardingSeen: true));
+    ref.invalidate(settingsProvider);
+    if (!mounted) return;
     ref.read(sessionProvider.notifier).open(dek);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_pendingDek != null) {
+      return OnboardingScreen(busy: _busy, onContinue: _enterVault);
+    }
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
@@ -80,8 +111,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.lock_outline,
-                      size: 56, color: theme.colorScheme.primary),
+                  Image.asset('assets/logo.png', height: 120),
                   const SizedBox(height: 12),
                   Text(
                     widget.afterWipe

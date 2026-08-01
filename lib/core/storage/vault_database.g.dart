@@ -81,6 +81,21 @@ class $VaultItemsTable extends VaultItems
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _isFavoriteMeta = const VerificationMeta(
+    'isFavorite',
+  );
+  @override
+  late final GeneratedColumn<bool> isFavorite = GeneratedColumn<bool>(
+    'is_favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -90,6 +105,7 @@ class $VaultItemsTable extends VaultItems
     notes,
     createdAt,
     updatedAt,
+    isFavorite,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -154,6 +170,12 @@ class $VaultItemsTable extends VaultItems
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('is_favorite')) {
+      context.handle(
+        _isFavoriteMeta,
+        isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
+      );
+    }
     return context;
   }
 
@@ -191,6 +213,10 @@ class $VaultItemsTable extends VaultItems
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      isFavorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_favorite'],
+      )!,
     );
   }
 
@@ -208,6 +234,7 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
   final String notes;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final bool isFavorite;
   const VaultItemRow({
     required this.id,
     required this.title,
@@ -216,6 +243,7 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
     required this.notes,
     required this.createdAt,
     required this.updatedAt,
+    required this.isFavorite,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -227,6 +255,7 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
     map['notes'] = Variable<String>(notes);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['is_favorite'] = Variable<bool>(isFavorite);
     return map;
   }
 
@@ -239,6 +268,7 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
       notes: Value(notes),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      isFavorite: Value(isFavorite),
     );
   }
 
@@ -255,6 +285,7 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
       notes: serializer.fromJson<String>(json['notes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      isFavorite: serializer.fromJson<bool>(json['isFavorite']),
     );
   }
   @override
@@ -268,6 +299,7 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
       'notes': serializer.toJson<String>(notes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'isFavorite': serializer.toJson<bool>(isFavorite),
     };
   }
 
@@ -279,6 +311,7 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
     String? notes,
     DateTime? createdAt,
     DateTime? updatedAt,
+    bool? isFavorite,
   }) => VaultItemRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -287,6 +320,7 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
     notes: notes ?? this.notes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    isFavorite: isFavorite ?? this.isFavorite,
   );
   VaultItemRow copyWithCompanion(VaultItemsCompanion data) {
     return VaultItemRow(
@@ -299,6 +333,9 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
       notes: data.notes.present ? data.notes.value : this.notes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      isFavorite: data.isFavorite.present
+          ? data.isFavorite.value
+          : this.isFavorite,
     );
   }
 
@@ -311,14 +348,23 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
           ..write('fieldsJson: $fieldsJson, ')
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('isFavorite: $isFavorite')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, category, fieldsJson, notes, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    category,
+    fieldsJson,
+    notes,
+    createdAt,
+    updatedAt,
+    isFavorite,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -329,7 +375,8 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
           other.fieldsJson == this.fieldsJson &&
           other.notes == this.notes &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.isFavorite == this.isFavorite);
 }
 
 class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
@@ -340,6 +387,7 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
   final Value<String> notes;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<bool> isFavorite;
   final Value<int> rowid;
   const VaultItemsCompanion({
     this.id = const Value.absent(),
@@ -349,6 +397,7 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
     this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.isFavorite = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VaultItemsCompanion.insert({
@@ -359,6 +408,7 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
     this.notes = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.isFavorite = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -374,6 +424,7 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
     Expression<String>? notes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<bool>? isFavorite,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -384,6 +435,7 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
       if (notes != null) 'notes': notes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (isFavorite != null) 'is_favorite': isFavorite,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -396,6 +448,7 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
     Value<String>? notes,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<bool>? isFavorite,
     Value<int>? rowid,
   }) {
     return VaultItemsCompanion(
@@ -406,6 +459,7 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      isFavorite: isFavorite ?? this.isFavorite,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -434,6 +488,9 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (isFavorite.present) {
+      map['is_favorite'] = Variable<bool>(isFavorite.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -450,6 +507,7 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('isFavorite: $isFavorite, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -476,6 +534,7 @@ typedef $$VaultItemsTableCreateCompanionBuilder =
       Value<String> notes,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<bool> isFavorite,
       Value<int> rowid,
     });
 typedef $$VaultItemsTableUpdateCompanionBuilder =
@@ -487,6 +546,7 @@ typedef $$VaultItemsTableUpdateCompanionBuilder =
       Value<String> notes,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<bool> isFavorite,
       Value<int> rowid,
     });
 
@@ -531,6 +591,11 @@ class $$VaultItemsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -578,6 +643,11 @@ class $$VaultItemsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VaultItemsTableAnnotationComposer
@@ -611,6 +681,11 @@ class $$VaultItemsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => column,
+  );
 }
 
 class $$VaultItemsTableTableManager
@@ -651,6 +726,7 @@ class $$VaultItemsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VaultItemsCompanion(
                 id: id,
@@ -660,6 +736,7 @@ class $$VaultItemsTableTableManager
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                isFavorite: isFavorite,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -671,6 +748,7 @@ class $$VaultItemsTableTableManager
                 Value<String> notes = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<bool> isFavorite = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VaultItemsCompanion.insert(
                 id: id,
@@ -680,6 +758,7 @@ class $$VaultItemsTableTableManager
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                isFavorite: isFavorite,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

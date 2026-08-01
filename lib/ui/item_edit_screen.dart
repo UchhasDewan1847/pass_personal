@@ -4,6 +4,12 @@ import 'package:uuid/uuid.dart';
 
 import '../app/session.dart';
 import '../core/model/vault_item.dart';
+import '../core/password_generator.dart';
+
+bool _looksLikePassword(String label) {
+  final l = label.toLowerCase();
+  return l.contains('password') || l.contains('passphrase');
+}
 
 /// Sensible starting fields per category; the user can add/remove freely.
 List<ItemField> defaultFieldsFor(ItemCategory category) => switch (category) {
@@ -48,6 +54,9 @@ class _FieldControllers {
   final TextEditingController label;
   final TextEditingController value;
   bool isSensitive;
+  /// Editing-time-only peek at a sensitive value; does not change
+  /// [isSensitive], which is what actually gets persisted.
+  bool revealed = false;
 
   ItemField toField() => ItemField(
         label: label.text.trim(),
@@ -209,6 +218,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
 
   Widget _buildFieldEditor(int index) {
     final field = _fields[index];
+    final isPassword = _looksLikePassword(field.label.text);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -217,6 +227,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
           children: [
             TextField(
               controller: field.label,
+              onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
                 labelText: 'Label',
                 isDense: true,
@@ -226,23 +237,48 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
             const SizedBox(height: 8),
             TextField(
               controller: field.value,
-              obscureText: field.isSensitive,
+              obscureText: field.isSensitive && !field.revealed,
               autocorrect: false,
               enableSuggestions: false,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: 'Value',
                 isDense: true,
                 border: const OutlineInputBorder(),
-                suffixIcon: field.isSensitive
-                    ? IconButton(
-                        tooltip: 'Show while editing',
-                        icon: const Icon(Icons.visibility_outlined),
-                        onPressed: () =>
-                            setState(() => field.isSensitive = false),
-                      )
-                    : null,
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isPassword)
+                      IconButton(
+                        tooltip: 'Generate a strong password',
+                        icon: const Icon(Icons.autorenew),
+                        onPressed: () => setState(() {
+                          field.value.text = generatePassword();
+                          field.revealed = true;
+                        }),
+                      ),
+                    if (field.isSensitive)
+                      IconButton(
+                        tooltip: field.revealed
+                            ? 'Hide while editing'
+                            : 'Show while editing',
+                        icon: Icon(
+                          field.revealed
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        onPressed: () => setState(
+                          () => field.revealed = !field.revealed,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
+            if (isPassword && field.value.text.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _PasswordStrengthMeter(password: field.value.text),
+            ],
             Row(
               children: [
                 Expanded(
@@ -266,6 +302,41 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PasswordStrengthMeter extends StatelessWidget {
+  const _PasswordStrengthMeter({required this.password});
+
+  final String password;
+
+  @override
+  Widget build(BuildContext context) {
+    final strength = estimatePasswordStrength(password);
+    final color = switch (strength) {
+      PasswordStrength.empty => Colors.grey,
+      PasswordStrength.weak => Colors.red,
+      PasswordStrength.fair => Colors.orange,
+      PasswordStrength.good => Colors.lightGreen,
+      PasswordStrength.strong => Colors.green,
+    };
+    return Row(
+      children: [
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: strength.score,
+              minHeight: 6,
+              backgroundColor: color.withValues(alpha: 0.2),
+              color: color,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(strength.label, style: TextStyle(color: color, fontSize: 12)),
+      ],
     );
   }
 }

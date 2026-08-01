@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/auto_lock.dart';
+import 'app/providers.dart';
 import 'app/session.dart';
 import 'ui/setup_screen.dart';
 import 'ui/unlock_screen.dart';
@@ -17,9 +18,18 @@ class PassPersonalApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
+    final themeMode =
+        ref.watch(settingsProvider).valueOrNull?.themeMode ?? ThemeMode.system;
+    ref.listen(settingsProvider, (previous, next) {
+      final settings = next.valueOrNull;
+      if (settings != null) {
+        ref.read(screenshotGuardProvider).setBlocking(settings.blockScreenshots);
+      }
+    });
     return MaterialApp(
       title: 'PassPersonal',
       debugShowCheckedModeBanner: false,
+      themeMode: themeMode,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00695C)),
       ),

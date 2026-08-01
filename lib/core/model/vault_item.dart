@@ -60,6 +60,7 @@ class VaultItem {
     this.notes = '',
     required this.createdAt,
     required this.updatedAt,
+    this.isFavorite = false,
   });
 
   final String id;
@@ -69,6 +70,7 @@ class VaultItem {
   final String notes;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final bool isFavorite;
 
   static String encodeFields(List<ItemField> fields) =>
       jsonEncode(fields.map((f) => f.toJson()).toList());
@@ -83,6 +85,7 @@ class VaultItem {
     List<ItemField>? fields,
     String? notes,
     DateTime? updatedAt,
+    bool? isFavorite,
   }) =>
       VaultItem(
         id: id,
@@ -92,5 +95,6 @@ class VaultItem {
         notes: notes ?? this.notes,
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
+        isFavorite: isFavorite ?? this.isFavorite,
       );
 }

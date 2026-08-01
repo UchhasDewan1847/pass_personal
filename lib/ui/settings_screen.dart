@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -144,6 +146,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         error: (e, _) => Center(child: Text('Failed to load settings: $e')),
         data: (settings) => ListView(
           children: [
+            const _SectionHeader('Appearance'),
+            ListTile(
+              title: const Text('Theme'),
+              trailing: DropdownButton<ThemeMode>(
+                value: settings.themeMode,
+                items: const [
+                  DropdownMenuItem(
+                    value: ThemeMode.system,
+                    child: Text('System'),
+                  ),
+                  DropdownMenuItem(
+                    value: ThemeMode.light,
+                    child: Text('Light'),
+                  ),
+                  DropdownMenuItem(
+                    value: ThemeMode.dark,
+                    child: Text('Dark'),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v != null) _update((s) => s.copyWith(themeMode: v));
+                },
+              ),
+            ),
+            const Divider(),
+            const _SectionHeader('Privacy'),
+            SwitchListTile(
+              title: const Text('Block screenshots'),
+              subtitle: Text(
+                Platform.isIOS
+                    ? 'Hides the app preview in the app switcher. iOS has '
+                        'no way to block screenshots outright.'
+                    : 'Prevents screenshots, screen recording, and hides '
+                        'the app preview in the recent-apps list.',
+              ),
+              value: settings.blockScreenshots,
+              onChanged: (v) => _update((s) => s.copyWith(blockScreenshots: v)),
+            ),
+            const Divider(),
             const _SectionHeader('Unlocking'),
             SwitchListTile(
               title: const Text('Fingerprint / face unlock'),

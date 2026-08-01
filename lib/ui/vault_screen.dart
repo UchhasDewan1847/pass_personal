@@ -18,6 +18,14 @@ IconData categoryIcon(ItemCategory category) => switch (category) {
       ItemCategory.custom => Icons.folder_outlined,
     };
 
+enum _SortMode {
+  name('Name (A-Z)'),
+  recent('Recently updated');
+
+  const _SortMode(this.label);
+  final String label;
+}
+
 class VaultScreen extends ConsumerStatefulWidget {
   const VaultScreen({super.key});
 
@@ -28,14 +36,58 @@ class VaultScreen extends ConsumerStatefulWidget {
 class _VaultScreenState extends ConsumerState<VaultScreen> {
   String _query = '';
   ItemCategory? _filter;
+  _SortMode _sort = _SortMode.name;
+
+  Future<void> _toggleFavorite(VaultItem item) async {
+    final session = ref.read(sessionProvider);
+    if (session is! SessionUnlocked) return;
+    await session.db.setFavorite(item.id, !item.isFavorite);
+  }
+
+  Future<void> _delete(VaultItem item) async {
+    final session = ref.read(sessionProvider);
+    if (session is! SessionUnlocked) return;
+    await session.db.deleteItem(item.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Deleted "${item.title}".'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => session.db.upsertItem(item),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final itemsAsync = ref.watch(vaultItemsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('PassPersonal'),
+        title: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset('assets/logo.png', height: 32),
+            ),
+            const SizedBox(width: 10),
+            const Flexible(
+              child: Text('PassPersonal', overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
         actions: [
+          PopupMenuButton<_SortMode>(
+            tooltip: 'Sort',
+            icon: const Icon(Icons.sort),
+            initialValue: _sort,
+            onSelected: (mode) => setState(() => _sort = mode),
+            itemBuilder: (context) => [
+              for (final mode in _SortMode.values)
+                PopupMenuItem(value: mode, child: Text(mode.label)),
+            ],
+          ),
           IconButton(
             tooltip: 'Export to PDF',
             icon: const Icon(Icons.ios_share),
@@ -107,7 +159,18 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                   return item.title
                       .toLowerCase()
                       .contains(_query.toLowerCase());
-                }).toList();
+                }).toList()
+                  ..sort((a, b) {
+                    if (a.isFavorite != b.isFavorite) {
+                      return a.isFavorite ? -1 : 1;
+                    }
+                    return switch (_sort) {
+                      _SortMode.name => a.title
+                          .toLowerCase()
+                          .compareTo(b.title.toLowerCase()),
+                      _SortMode.recent => b.updatedAt.compareTo(a.updatedAt),
+                    };
+                  });
                 if (visible.isEmpty) {
                   return Center(
                     child: Text(
@@ -123,15 +186,39 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                   itemCount: visible.length,
                   itemBuilder: (context, index) {
                     final item = visible[index];
-                    return ListTile(
-                      leading: CircleAvatar(
-                        child: Icon(categoryIcon(item.category)),
+                    return Dismissible(
+                      key: ValueKey(item.id),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        color: Theme.of(context).colorScheme.errorContainer,
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Icon(
+                          Icons.delete_outline,
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
                       ),
-                      title: Text(item.title),
-                      subtitle: Text(item.category.label),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ItemDetailScreen(itemId: item.id),
+                      onDismissed: (_) => _delete(item),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          child: Icon(categoryIcon(item.category)),
+                        ),
+                        title: Text(item.title),
+                        subtitle: Text(item.category.label),
+                        trailing: IconButton(
+                          tooltip: item.isFavorite
+                              ? 'Remove from favorites'
+                              : 'Add to favorites',
+                          icon: Icon(
+                            item.isFavorite ? Icons.star : Icons.star_border,
+                            color: item.isFavorite ? Colors.amber : null,
+                          ),
+                          onPressed: () => _toggleFavorite(item),
+                        ),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ItemDetailScreen(itemId: item.id),
+                          ),
                         ),
                       ),
                     );
